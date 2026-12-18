@@ -60,6 +60,10 @@ h2{font-size:28px;margin:0 0 12px;color:var(--deep)}
 .duel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px}
 .duel div{background:var(--pale);border-radius:16px;padding:14px;text-align:center}
 .duel .lead{outline:3px solid var(--acc)}
+.mini{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}.mini span{background:#fff;border-radius:12px;padding:6px 10px;font-size:13px;color:var(--soft);display:flex;flex-direction:column;align-items:center;min-width:72px}.mini b{font:400 22px "Secular One",sans-serif;color:var(--deep)}
+.duel .mini span{background:var(--card)}
+table.fin{margin:14px auto 6px;background:rgba(255,255,255,.15);border-radius:12px;font-size:15px;color:inherit}table.fin th{color:inherit;opacity:.85}table.fin td,table.fin th{border-color:rgba(255,255,255,.3);text-align:center}
+.awards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}.awards span{background:rgba(255,255,255,.2);border-radius:999px;padding:6px 14px}
 .duel .big{font-size:30px;color:var(--deep);direction:ltr}
 table{width:100%;border-collapse:collapse;font-size:16px}
 th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:start}
@@ -276,6 +280,8 @@ function newGame(){
   save();
 }
 const total=p=>S.g?S.g.res.reduce((a,r)=>a+(r[p]?r[p].ms:0),0):0;
+function st(p){let ms=0,ch=0,er=0,best=0,bestR=-1;if(S.g)S.g.res.forEach((r,i)=>{const x=r[p];if(!x)return;ms+=x.ms;ch+=S.g.texts[i].length;er+=x.errors;if(x.wpm>best){best=x.wpm;bestR=i}});
+  return {ms,er,best,bestR,wpm:ms?Math.round(ch/5/(ms/60000)):0,acc:ch?Math.round(ch/(ch+er)*100):100}}
 const rWin=r=>r.every(x=>x)?r.reduce((b,x,i)=>x.ms<r[b].ms?i:b,0):-1;
 const roundWins=p=>S.g?S.g.res.filter(r=>r.length>1&&rWin(r)===p).length:0;
 const rank=()=>PL().sort((a,b)=>total(a)-total(b));
@@ -301,7 +307,7 @@ function render(){
     `<tr><td colspan="2"><b>סה"כ זמן</b></td>${ps.map(p=>`<td class="t">${g?fmt(total(p)):"—"}</td>`).join("")}</tr>`;
   const t=ps.map(total),done=g&&g.over;
   const order=done?rank():ps,lead=done?order[0]:-1,medal=["🥇","🥈","🥉"];
-  $("duel").innerHTML=order.map((p,k)=>`<div class="${lead===p?"lead":""}"><div>${done?(medal[k]||(k+1)+".")+" ":""}${esc(nm(p))}${lead===p?" 👑":""}</div><div class="big">${g?fmt(t[p]):"—"}</div><div style="color:var(--soft);font-size:14px">זמן כולל · ניצח ב־${roundWins(p)} סבבים</div></div>`).join("");
+  $("duel").innerHTML=order.map((p,k)=>`<div class="${lead===p?"lead":""}"><div>${done?(medal[k]||(k+1)+".")+" ":""}${esc(nm(p))}${lead===p?" 👑":""}</div><div class="big">${g?fmt(t[p]):"—"}</div><div style="color:var(--soft);font-size:14px">זמן כולל${g&&g.n>1?` · ניצח ב־${roundWins(p)} סבבים`:""}</div>${(()=>{const x=st(p);return x.ms?`<div class="mini"><span>⚡<b>${x.wpm}</b>מילים לדקה</span><span>🎯<b>${x.acc}%</b>דיוק</span><span>❌<b>${x.er}</b>טעויות</span></div>`:""})()}</div>`).join("");
 }
 function renderText(typed){
   let h="";
@@ -355,7 +361,10 @@ function finish(){
     if(g.round>=R){
       g.over=true;g.round=R-1;
       const o=rank(),W=o[0];
-      html=g.n>1?`<div class="big">🏆 ${esc(nm(W))} ניצח/ה בטורניר!</div><div>${o.map((q,k)=>`${k+1}. ${esc(nm(q))}: ${fmt(total(q))} שנ׳`).join(" · ")}</div>`:`<div class="big">🏆 סיימת! זמן כולל ${fmt(total(W))} שניות</div>`;
+      const md=["🥇","🥈","🥉"],X=o.map(st),fast=o.reduce((b,q)=>st(q).best>st(b).best?q:b,o[0]),acc=o.reduce((b,q)=>st(q).acc>st(b).acc?q:b,o[0]);
+      html=(g.n>1?`<div class="big">🏆 ${esc(nm(W))} ניצח/ה בטורניר!</div>`:`<div class="big">🏆 סיימת את הטורניר!</div>`)+
+      `<table class="fin"><tr><th></th><th>שחקן</th><th>זמן כולל</th><th>מילים לדקה</th><th>דיוק</th><th>טעויות</th><th>שיא מהירות</th></tr>${o.map((q,k)=>`<tr><td>${md[k]||k+1}</td><td>${esc(nm(q))}</td><td>${fmt(X[k].ms)} שנ׳</td><td><b>${X[k].wpm}</b></td><td>${X[k].acc}%</td><td>${X[k].er}</td><td>${X[k].best} <small>(סבב ${X[k].bestR+1})</small></td></tr>`).join("")}</table>`+
+      (g.n>1?`<div class="awards"><span>⚡ הכי מהיר/ה: <b>${esc(nm(fast))}</b>, ${st(fast).best} מילים לדקה</span><span>🎯 הכי מדויק/ת: <b>${esc(nm(acc))}</b>, ${st(acc).acc}%</span></div>`:"");
     }
   }
   save();
@@ -504,7 +513,7 @@ function finishLesson(){
   if(stars>=2)P.unlocked=Math.max(P.unlocked,Math.min(LV.length,lvl+2));
   saveP();renderLvls();
   $("lstage").style.display="none";$("ldone").style.display="block";
-  $("ldone").innerHTML=`<div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="big">${stars===3?"מושלם! את/ה אלופ/ה ✨":stars===2?"כל הכבוד! 💖":"יפה! עוד קצת אימון"}</div><div>${(ms/1000).toFixed(1)} שניות · דיוק ${Math.round(acc*100)}% · ${L.err} טעויות</div><div style="margin-top:6px">${opened?"🔓 נפתחה רמה "+(lvl+2)+"!":stars<2?"כדי לפתוח את הרמה הבאה צריך דיוק של 90% לפחות":""}</div>
+  $("ldone").innerHTML=`<div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="big">${stars===3?"מושלם! את/ה אלופ/ה ✨":stars===2?"כל הכבוד! 💖":"יפה! עוד קצת אימון"}</div><div class="mini" style="justify-content:center"><span>⏱️<b>${(ms/1000).toFixed(1)}</b>שניות</span><span>⚡<b>${Math.round(L.list.reduce((a,w)=>a+w[0].length,0)/5/(ms/60000))}</b>מילים לדקה</span><span>🎯<b>${Math.round(acc*100)}%</b>דיוק</span><span>❌<b>${L.err}</b>טעויות</span></div><div style="margin-top:6px">${opened?"🔓 נפתחה רמה "+(lvl+2)+"!":stars<2?"כדי לפתוח את הרמה הבאה צריך דיוק של 90% לפחות":""}</div>
   <div class="lbtns"><button class="pbtn alt" id="again">שוב את הרמה הזאת</button>${P.unlocked>lvl+1?'<button class="pbtn alt" id="nextlv">לרמה הבאה</button>':""}</div>`;
   setTimeout(()=>burst($("ldone"),40),50);
   $("again").addEventListener("click",prepLesson);
