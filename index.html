@@ -80,6 +80,9 @@ nav.tabs{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:w
 nav.tabs button{font:500 17px Rubik,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:2px solid rgba(255,246,214,.5);background:transparent;color:#fff6d6;cursor:pointer}
 nav.tabs button[aria-selected=true]{background:#fff6d6;color:#0b3d4f;border-color:#fff6d6}
 #learn{display:none}
+#mobkb{position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+#kbbtn{display:none;position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:40;font:400 20px "Secular One",sans-serif;padding:12px 26px;border-radius:999px;border:3px solid #fff;background:linear-gradient(135deg,#ff3d9a,#ff8cc6);color:#fff;box-shadow:0 0 18px #ff8cc6,0 6px 16px rgba(110,20,66,.35)}
+@media (hover:none) and (pointer:coarse){#kbbtn{display:block}body{padding-bottom:80px}}
 body.onlearn #race{display:none}
 body.onlearn #learn{display:block}
 
@@ -245,6 +248,8 @@ body.pink header h1{background:linear-gradient(100deg,#fff 20%,#ffe27a 35%,#fff 
     <div class="done" id="ldone"></div>
   </section>
 </main>
+<input id="mobkb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="מקלדת" lang="he">
+<button id="kbbtn">⌨️ כניסה למקלדת</button>
 <div id="count"><p id="cwho"></p><span id="cnum">3</span></div>
 
 <script>
@@ -530,6 +535,12 @@ document.addEventListener("keydown",e=>{
   if(ch===undefined)return;
   e.preventDefault();
   if(a!==document.body)a.blur();
+  typeChar(ch);
+});
+const lat2heb={};ROWS.forEach(([lat,heb])=>[...lat].forEach((l,c)=>lat2heb[l]=heb[c]));
+function typeChar(ch){
+  if(!L||!L.on)return;
+  ch=lat2heb[ch.toLowerCase()]||ch;if(/\s/.test(ch))ch=" ";
   const w=L.list[L.i][0];
   if(ch===w[L.pos]){
     L.ok++;L.pos++;$("lmsg").textContent="";
@@ -548,7 +559,9 @@ document.addEventListener("keydown",e=>{
     const el=$("lword");el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");
   }
   drawWord();drawStats();
-});
+}
+$("mobkb").addEventListener("input",e=>{const v=e.target.value;e.target.value="";[...v].forEach(typeChar)});
+$("kbbtn").addEventListener("click",()=>{if(document.body.classList.contains("onlearn")){$("mobkb").focus();if(L&&!L.on&&!counting&&$("ldone").style.display==="none")begin()}else{const t=document.getElementById("typ"),b=document.getElementById("go");if(t.disabled&&!b.disabled&&!document.querySelector("#msg table.fin"))b.dispatchEvent(new MouseEvent("click",{detail:1,bubbles:true}));t.disabled=false;t.focus()}});
 $("topics").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||L&&L.on||counting)return;P.topic=+b.dataset.t;saveP();renderTopics();prepLesson();b.blur()});
 $("lvls").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||L&&L.on||counting)return;lvl=+b.dataset.i;renderLvls();prepLesson();b.blur()});
 $("showkb").addEventListener("change",e=>{if(L)drawWord();e.target.blur()});
